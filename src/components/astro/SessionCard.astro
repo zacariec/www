@@ -32,6 +32,7 @@ const firstFrame = session.kind === "roll" ? session.groups[0]?.frames[0] : unde
     tone="--post-tone"
     animated={session.kind === "tape"}
     imageUrl={firstFrame ? rollImageUrl(firstFrame, 800, 16 / 9) : undefined}
+    imagePlaceholder={session.kind === "roll"}
     class="card-cover"
   />
   <div class="card-copy">

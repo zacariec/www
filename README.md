@@ -122,6 +122,8 @@ Choose contact **sheet**, **stream**, film **strip**, or **route** under Appeara
 
 Rolls interleave by date in Sessions, Home, Timeline and search; the Sessions page has a Rolls filter. Only listing covers/thumbnails are dithered. Photo pages use responsive Sanity crops, while the modal viewer uses uncropped originals, wraps arrow navigation, supports mobile swipes, traps/restores focus, and suspends post shortcuts. Desktop strip wheel scrolling hands back to the page at either end.
 
+Roll listing cards use the same 16:9 cover height as sessions and tapes. Roll thumbnails show a static, seeded dither cover while their photo loads, then replace it with the dithered photo without revealing the raw image. Failed image loads retain the generated cover; music artwork keeps its existing image fallback.
+
 SEO uses the first frame unless overridden; RSS includes the first original image as its enclosure and the dek/captions as its description. Draft previews use `/preview/rolls/[slug]`. No content migration or sample publication is required. Roll publication does not trigger the existing session/tape newsletter webhook.
 
 

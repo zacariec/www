@@ -4,22 +4,23 @@ interface Props {
   tone: string;
   animated?: boolean;
   imageUrl?: string;
+  imagePlaceholder?: boolean;
   class?: string;
   style?: string;
 }
 
-const { seed, tone, animated = false, imageUrl, class: className, style, ...rest } = Astro.props;
+const { seed, tone, animated = false, imageUrl, imagePlaceholder = false, class: className, style, ...rest } = Astro.props;
 const background = tone.startsWith("--") || tone.startsWith("#") ? tone : `--${tone}`;
 ---
 
 {imageUrl !== undefined ? (
-  <span class:list={["zc-cover", "zc-image-cover", className]} style={style} data-image-cover>
-    <img src={imageUrl || undefined} alt="" loading="lazy" decoding="async" />
+  <span {...rest} class:list={["zc-cover", "zc-image-cover", className]} style={style} data-image-cover>
+    {!imagePlaceholder && <img src={imageUrl || undefined} alt="" loading="lazy" decoding="async" />}
     <canvas
-      {...rest}
       data-zc="cover"
       data-seed={seed}
       data-src={imageUrl}
+      data-image-placeholder={imagePlaceholder ? "true" : undefined}
       data-fg="--ink"
       data-bg={background}
       data-anim={String(animated)}
@@ -67,6 +68,7 @@ const background = tone.startsWith("--") || tone.startsWith("#") ? tone : `--${t
   .zc-image-cover > canvas {
     visibility: hidden;
   }
+  .zc-image-cover > canvas[data-image-placeholder="true"],
   .zc-image-cover > canvas[data-image-ready="true"] {
     visibility: visible;
   }

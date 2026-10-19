@@ -269,7 +269,7 @@ const entries = [
             <div class="og-cover-strip">
               {strip.map((entry) => (
                 <figure>
-                  <Cover seed={entry.coverSeed} tone={toneFor(entry)} imageUrl={entry.kind === "roll" && entry.groups[0]?.frames[0] ? rollImageUrl(entry.groups[0].frames[0], 320, 1) : undefined} />
+                  <Cover seed={entry.coverSeed} tone={toneFor(entry)} imageUrl={entry.kind === "roll" && entry.groups[0]?.frames[0] ? rollImageUrl(entry.groups[0].frames[0], 320, 1) : undefined} imagePlaceholder={entry.kind === "roll"} />
                   <figcaption>{postId(entry)}</figcaption>
                 </figure>
               ))}

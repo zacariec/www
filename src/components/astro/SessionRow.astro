@@ -23,7 +23,7 @@ const frames = session.kind === "roll" ? session.groups.flatMap((group) => group
 >
   <div class:list={["row-cover", { "row-cover--roll": session.kind === "roll" }]}>
     {session.kind === "roll" ? frames.map((frame, index) => (
-      <Cover seed={session.coverSeed + index} tone="--post-tone" imageUrl={rollImageUrl(frame, 320, 1)} />
+      <Cover seed={session.coverSeed + index} tone="--post-tone" imageUrl={rollImageUrl(frame, 320, 1)} imagePlaceholder />
     )) : <Cover seed={session.coverSeed} tone="--post-tone" animated={session.kind === "tape"} />}
   </div>
   <div class="row-copy">

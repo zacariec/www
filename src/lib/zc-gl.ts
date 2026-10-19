@@ -344,7 +344,7 @@ function loadArtwork(state: CanvasState, source: string | undefined): void {
       context.drawImage(image, 0, 0, sample.width, sample.height);
       state.artworkPixels = context.getImageData(0, 0, sample.width, sample.height).data;
     } catch {
-      // A denied/tainted source leaves the ordinary image visible.
+      // Keep the generated placeholder (or ordinary image) if the source denies CORS.
       return;
     }
     state.artworkWidth = sample.width;
@@ -945,9 +945,11 @@ function render(now: number): void {
         bounds.right > -200 &&
         bounds.left < window.innerWidth + 200;
     }
-    // An image request must never reveal a generated substitute or keep RAF alive.
-    if (state.source !== undefined && !state.artwork) continue;
+    const pendingArtwork = state.source !== undefined && !state.artwork;
+    // Roll thumbnails keep a static generated cover until the dithered photo is ready.
+    if (pendingArtwork && state.canvas.dataset.imagePlaceholder !== "true") continue;
     const animate =
+      !pendingArtwork &&
       !reduced &&
       (state.kind === "cover" ? state.animated : state.kind !== "cortex" || state.count > 0);
     if (!state.visible) continue;
