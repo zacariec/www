@@ -1,3 +1,4 @@
+import { initializeReadAnalytics } from "./read-analytics";
 import { initializeReferences } from "./references";
 
 import type { SanityComment } from "@/lib/sanity/types";
@@ -79,6 +80,13 @@ function initializeReading(root: HTMLElement) {
     /* Private storage: keep this visit's state in memory. */
   }
 
+  const readAnalytics = initializeReadAnalytics({
+    slug: root.dataset.slug ?? "",
+    body,
+    paragraphs,
+    initialHighlights: highlights.size,
+  });
+
   function paintHighlights() {
     paragraphs.forEach((paragraph, index) =>
       paragraph.classList.toggle("is-highlighted", highlights.has(index + 1)),
@@ -88,6 +96,7 @@ function initializeReading(root: HTMLElement) {
     });
     highlightButton.setAttribute("aria-pressed", String(highlights.has(selected)));
     label.textContent = highlights.has(selected) ? "■ Remove highlight " : "□ Highlight ";
+    readAnalytics.setHighlightCount(highlights.size);
   }
 
   function positionDialog() {
@@ -158,6 +167,7 @@ function initializeReading(root: HTMLElement) {
       mobileSlot.toggleAttribute("data-pinned", pinned);
       mobileSlot.toggleAttribute("data-ended", ended);
     }
+    readAnalytics.setScrollPercent(percent);
     if (percent !== lastPercent) {
       percentages.forEach((node) => {
         node.textContent = `${percent}%`;
@@ -274,6 +284,7 @@ function initializeReading(root: HTMLElement) {
     document
       .getElementById("thread")
       ?.scrollIntoView({ behavior: reduced.matches ? "instant" : "smooth", block: "start" });
+    readAnalytics.recordComment();
     window.dispatchEvent(new CustomEvent("zc:comment-anchor", { detail }));
   });
   copyButton.addEventListener("click", async () => {
@@ -337,6 +348,7 @@ function initializeReading(root: HTMLElement) {
   const initialAnchor = /^#p(\d+)$/.exec(window.location.hash);
   if (initialAnchor) jump(Number(initialAnchor[1]), false);
   return () => {
+    readAnalytics.dispose();
     controller.abort();
     resize.disconnect();
     cancelAnimationFrame(frame);
