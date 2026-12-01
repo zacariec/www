@@ -1,3 +1,4 @@
+import {citation,citationMark,unfurl} from "./source";
 import { defineField, defineType } from "sanity";
 import { canonicalSessionId, SESSION_TAGS, SPOTIFY_TRACK_URL, TONES } from "../../lib/session";
 import { NumberedBodyInput, SessionBlock } from "../studio-components";
@@ -197,6 +198,7 @@ export const sessionTapeType = defineType({
         {
           type: "block",
           components: { block: SessionBlock },
+          of:[citationMark],
           // Restrict to the styles we actually have frontend serializers for
           // — H1 is reserved for the page title so we skip it here.
           styles: [
@@ -216,7 +218,7 @@ export const sessionTapeType = defineType({
               { title: "Underline", value: "underline" },
               { title: "Strike", value: "strike-through" },
             ],
-            annotations: [
+            annotations: [citation,
               {
                 name: "link",
                 type: "object",
@@ -233,6 +235,7 @@ export const sessionTapeType = defineType({
             ],
           },
         },
+        unfurl,
         {
           type: "image",
           options: { hotspot: true },

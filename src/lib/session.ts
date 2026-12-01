@@ -87,6 +87,7 @@ function blockText(block: SanityContentNode): string {
       .map((child) => ("text" in child && typeof child.text === "string" ? child.text : ""))
       .join("");
   if (block._type === "code") return typeof block.code === "string" ? block.code : "";
+  if (block._type === "unfurl") return "";
   return typeof block.caption === "string" ? block.caption : "";
 }
 

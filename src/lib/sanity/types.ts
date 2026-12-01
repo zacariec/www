@@ -21,7 +21,24 @@ export interface SanityImageBlock extends TypedObject {
   caption?: string;
 }
 
-export type SanityContentNode = SanityTextBlock | SanityCodeBlock | SanityImageBlock;
+export interface Source {
+  _id:string;
+  _draft?:boolean;
+  title:string;
+  url:string;
+  author?:string;
+  kind:string;
+  publishedAt?:string;
+}
+export interface UnfurlBlock extends TypedObject {
+  _type:"unfurl";
+  sources:(Source|null)[];
+  display?:"ticket"|"strip";
+  path?:string;
+  lines?:{label:string;note?:string;source?:Source|null}[];
+}
+export type SanityContentNode = SanityTextBlock | UnfurlBlock
+  | SanityCodeBlock | SanityImageBlock;
 
 export interface WrittenTo {
   track: string;
