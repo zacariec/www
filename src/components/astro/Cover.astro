@@ -3,13 +3,14 @@ interface Props {
   seed: number;
   tone: string;
   animated?: boolean;
+  deferred?: boolean;
   imageUrl?: string;
   imagePlaceholder?: boolean;
   class?: string;
   style?: string;
 }
 
-const { seed, tone, animated = false, imageUrl, imagePlaceholder = false, class: className, style, ...rest } = Astro.props;
+const { seed, tone, animated = false, deferred = false, imageUrl, imagePlaceholder = false, class: className, style, ...rest } = Astro.props;
 const background = tone.startsWith("--") || tone.startsWith("#") ? tone : `--${tone}`;
 ---
 
@@ -32,7 +33,8 @@ const background = tone.startsWith("--") || tone.startsWith("#") ? tone : `--${t
     {...rest}
     class:list={["zc-cover", className]}
     style={style}
-    data-zc="cover"
+    data-zc={deferred ? undefined : "cover"}
+    data-deferred-cover={deferred || undefined}
     data-seed={seed}
     data-fg="--ink"
     data-bg={background}

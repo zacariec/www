@@ -1,4 +1,5 @@
-import {initializeReferences} from "./references";
+import { initializeReferences } from "./references";
+
 import type { SanityComment } from "@/lib/sanity/types";
 
 function initializeReading(root: HTMLElement) {
@@ -34,7 +35,7 @@ function initializeReading(root: HTMLElement) {
   const post = postElement;
   const label = highlightLabel;
   const controller = new AbortController();
-  initializeReferences(root,controller.signal);
+  initializeReferences(root, controller.signal);
   const options = { signal: controller.signal };
   const paragraphs = [...body.querySelectorAll<HTMLElement>("[data-paragraph]")];
   const anchors = [...body.querySelectorAll<HTMLButtonElement>("[data-paragraph-anchor]")];

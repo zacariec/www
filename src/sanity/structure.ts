@@ -1,4 +1,4 @@
-import {SourceUses} from "./source-components";
+import { SourceUses } from "./source-components";
 import { createElement } from "react";
 import { Observable } from "rxjs";
 import { ColourCoverPane, SessionListPane, SessionSeoPane } from "./studio-components";
@@ -21,7 +21,11 @@ const sessionDocument = (S: StructureBuilder) =>
     ]);
 
 export const defaultDocumentNode: DefaultDocumentNodeResolver = (S, { schemaType }) =>
-  schemaType === "sessionTape" ? sessionDocument(S) : schemaType === "source" ? S.document().views([S.view.form(),S.view.component(SourceUses).title("Used in")]) : S.document().views([S.view.form()]);
+  schemaType === "sessionTape"
+    ? sessionDocument(S)
+    : schemaType === "source"
+      ? S.document().views([S.view.form(), S.view.component(SourceUses).title("Used in")])
+      : S.document().views([S.view.form()]);
 
 const types = [
   { name: "sessionTape", title: "Sessions", tone: "sand" },

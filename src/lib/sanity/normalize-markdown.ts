@@ -116,7 +116,10 @@ export function normalizeMarkdownShortcuts(
 
     const rebuilt: SanityTextBlock["children"] = [];
     for (const child of children) {
-      if (!isSpan(child)) { rebuilt.push(child); continue; }
+      if (!isSpan(child)) {
+        rebuilt.push(child);
+        continue;
+      }
       const marked = applyMarkPattern([child], BACKTICK_PATTERN, "code");
       rebuilt.push(...applyMarkPattern(marked, STRONG_PATTERN, "strong"));
     }

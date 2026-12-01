@@ -59,7 +59,12 @@ const total = `¶${String(paragraphCount).padStart(2, "0")}`;
         </span>
       </div>
     </div>
-    {sources > 0 && <a class="reading-panel__thread" href="#references"><span>↗ {sources} sources</span><span>↓</span></a>}
+    {sources > 0 && (
+      <a class="reading-panel__thread" href="#references">
+        <span>↗ {sources} sources</span>
+        <span>↓</span>
+      </a>
+    )}
     <a class="reading-panel__thread" href="#thread">
       <span>
         ↳ <span data-reply-count>{session.commentCount}</span> in thread

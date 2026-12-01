@@ -1,5 +1,5 @@
-import {referenceOutput} from "@/lib/reference-output";
 import { postHref } from "@/lib/post";
+import { referenceOutput } from "@/lib/reference-output";
 import { urlFor } from "@/lib/sanity/client";
 import { getAllPosts, getSiteConfig } from "@/lib/sanity/fetch";
 
@@ -21,7 +21,8 @@ export const GET: APIRoute = async () => {
       const url = xml(`${origin}${postHref(session)}`);
       let description = session.subtitle || session.excerpt;
       let enclosure = "";
-      const fullContent=session.kind==="roll"?"":referenceOutput(session.content,true);
+      const fullContent = session.kind === "roll" ? "" : referenceOutput(session.content, true);
+      if (fullContent && session.kind !== "roll") description = referenceOutput(session.content);
       if (session.kind === "roll") {
         const frames = session.groups.flatMap((group) => group.frames);
         description = [session.dek, ...frames.map((frame) => frame.caption)]
@@ -36,7 +37,7 @@ export const GET: APIRoute = async () => {
           enclosure = `<enclosure url="${xml(imageUrl)}" length="${image.size ?? 0}" type="${xml(type)}"/>`;
         }
       }
-      return `<item><title>${xml(session.title)}</title><link>${url}</link><guid isPermaLink="true">${url}</guid><pubDate>${new Date(session.date).toUTCString()}</pubDate><description>${xml(description)}</description>${fullContent ? "<content:encoded>"+xml(fullContent)+"</content:encoded>" : ""}${enclosure}</item>`;
+      return `<item><title>${xml(session.title)}</title><link>${url}</link><guid isPermaLink="true">${url}</guid><pubDate>${new Date(session.date).toUTCString()}</pubDate><description>${xml(description)}</description>${fullContent ? `<content:encoded>${xml(fullContent)}</content:encoded>` : ""}${enclosure}</item>`;
     })
     .join("");
   return new Response(

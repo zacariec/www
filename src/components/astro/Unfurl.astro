@@ -1,29 +1,100 @@
 ---
-import type {UnfurlBlock} from "@/lib/sanity/types";
-import type {ReferenceEntry} from "@/lib/references";
-import {formatWritten} from "@/lib/session";
+import type { UnfurlBlock } from "@/lib/sanity/types";
+import type { ReferenceEntry } from "@/lib/references";
+import { formatWritten } from "@/lib/session";
 import RefNumber from "./RefNumber.astro";
 import Cover from "./Cover.astro";
-interface Props {node:UnfurlBlock & {entries:Map<string,ReferenceEntry>}}
-const {node}=Astro.props;
-const sources=(node.sources || []).flatMap(s=>s && node.entries.has(s._id)?[node.entries.get(s._id)!]:[]);
-const series=sources.length>1 && sources.every(s=>s.domain===sources[0].domain);
-const groups=series?[sources]:sources.map(s=>[s]);
-const details=(s:ReferenceEntry)=>[s.kind?.toUpperCase(),s.publishedAt && formatWritten(s.publishedAt)].filter(Boolean).join(" · ");
-const sharedAuthor=series && sources.every(s=>s.author===sources[0].author)?sources[0].author:undefined;
-const preview=Astro.url.pathname.startsWith("/preview/");
+interface Props {
+  node: UnfurlBlock & { entries: Map<string, ReferenceEntry> };
+}
+const { node } = Astro.props;
+const sources = (node.sources || []).flatMap((s) =>
+  s && node.entries.has(s._id) ? [node.entries.get(s._id)!] : [],
+);
+const series = sources.length > 1 && sources.every((s) => s.domain === sources[0].domain);
+const groups = series ? [sources] : sources.map((s) => [s]);
+const details = (s: ReferenceEntry) =>
+  [s.kind?.toUpperCase(), s.publishedAt && formatWritten(s.publishedAt)]
+    .filter(Boolean)
+    .join(" · ");
+const sharedAuthor =
+  series && sources.every((s) => s.author === sources[0].author) ? sources[0].author : undefined;
+const preview = Astro.url.pathname.startsWith("/preview/");
 ---
+
 <div class="unfurl">
-{node.display==="strip" ? sources.map(s=><a class="unfurl-strip" href={s.url} target="_blank" rel="noopener" style={`--source:var(--${s.tone})`}><i class="strip-swatch"/><small>↗ {s.domain}</small><strong>{s.title}</strong><small>{s.publishedAt && formatWritten(s.publishedAt)}</small><RefNumber number={s.number}/></a>) :
-groups.map(group=>{
- const first=group[0];
- const Tag=series?"div":"a";
- return <Tag class="unfurl-ticket" href={series?undefined:first.url} target={series?undefined:"_blank"} rel={series?undefined:"noopener"}>
-   <div class="unfurl-tile" style={`background:var(--${first.tone})`}><Cover seed={first.seed} tone={first.tone} animated/></div>
-   <div class="unfurl-copy"><div class="unfurl-bar mono"><span>↗ {first.domain}</span><span>{series?`SERIES · ${group.length} parts`:details(first)} {!series && <RefNumber number={first.number}/>}</span></div>
-   {series ? group.map((s,i)=><a class="unfurl-part" href={s.url} target="_blank" rel="noopener"><small>{String(i+1).padStart(2,"0")}</small><strong>{s.title}</strong><small>{s.publishedAt && formatWritten(s.publishedAt)}</small><RefNumber number={s.number}/></a>) :
-   <><strong class="unfurl-title">{first.title}</strong>{node.sources.length===1 && (node.path || node.lines?.length) && <div class="unfurl-tree mono">{node.path}<br/>{node.lines?.map((line,i)=><div>{i===node.lines!.length-1?"└─":"├─"} {line.label} <small>{line.note}</small> {line.source && node.entries.has(line.source._id) && <RefNumber number={node.entries.get(line.source._id)!.number}/>}</div>)}</div>}</>}
-   {(series?sharedAuthor:first.author) && <small class="unfurl-author mono">{series?sharedAuthor:first.author}</small>}</div></Tag>
-})}
-{preview && sources.length < (node.sources?.length || 0) && <span class="ref-missing">?</span>}
+  {node.display === "strip"
+    ? sources.map((s) => (
+        <a
+          class="unfurl-strip"
+          href={s.url}
+          target="_blank"
+          rel="noopener"
+          style={`--source:var(--${s.tone})`}
+        >
+          <i class="strip-swatch" />
+          <small>↗ {s.domain}</small>
+          <strong>{s.title}</strong>
+          <small>{s.publishedAt && formatWritten(s.publishedAt)}</small>
+          <RefNumber number={s.number} />
+        </a>
+      ))
+    : groups.map((group) => {
+        const first = group[0];
+        const Tag = series ? "div" : "a";
+        return (
+          <Tag
+            class="unfurl-ticket"
+            href={series ? undefined : first.url}
+            target={series ? undefined : "_blank"}
+            rel={series ? undefined : "noopener"}
+          >
+            <div class="unfurl-tile" style={`background:var(--${first.tone})`}>
+              <Cover seed={first.seed} tone={first.tone} animated deferred />
+            </div>
+            <div class="unfurl-copy">
+              <div class="unfurl-bar mono">
+                <span>↗ {first.domain}</span>
+                <span>
+                  {series ? `SERIES · ${group.length} parts` : details(first)}{" "}
+                  {!series && <RefNumber number={first.number} />}
+                </span>
+              </div>
+              {series ? (
+                group.map((s, i) => (
+                  <a class="unfurl-part" href={s.url} target="_blank" rel="noopener">
+                    <small>{String(i + 1).padStart(2, "0")}</small>
+                    <strong>{s.title}</strong>
+                    <small>{s.publishedAt && formatWritten(s.publishedAt)}</small>
+                    <RefNumber number={s.number} />
+                  </a>
+                ))
+              ) : (
+                <>
+                  <strong class="unfurl-title">{first.title}</strong>
+                  {node.sources.length === 1 && (node.path || node.lines?.length) && (
+                    <div class="unfurl-tree mono">
+                      {node.path}
+                      <br />
+                      {node.lines?.map((line, i) => (
+                        <div>
+                          {i === node.lines!.length - 1 ? "└─" : "├─"} {line.label}{" "}
+                          <small>{line.note}</small>{" "}
+                          {line.source && node.entries.has(line.source._id) && (
+                            <RefNumber number={node.entries.get(line.source._id)!.number} />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+              {(series ? sharedAuthor : first.author) && (
+                <small class="unfurl-author mono">{series ? sharedAuthor : first.author}</small>
+              )}
+            </div>
+          </Tag>
+        );
+      })}
+  {preview && sources.length < (node.sources?.length || 0) && <span class="ref-missing">?</span>}
 </div>

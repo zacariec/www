@@ -1,4 +1,4 @@
-import {sourceType} from "./source";
+import { sourceType } from "./source";
 import { type SchemaTypeDefinition } from "sanity";
 import { sessionTapeType } from "./session-tape";
 import { timelineEntryType } from "./timeline-entry";
@@ -8,5 +8,15 @@ import { readerPreferencesType } from "./reader-preferences";
 import { rollFrameType, rollGroupType, rollType } from "./roll";
 
 export const schema: { types: SchemaTypeDefinition[] } = {
-  types: [sourceType,sessionTapeType, rollType, rollGroupType, rollFrameType, timelineEntryType, commentType, siteConfigType, readerPreferencesType],
+  types: [
+    sourceType,
+    sessionTapeType,
+    rollType,
+    rollGroupType,
+    rollFrameType,
+    timelineEntryType,
+    commentType,
+    siteConfigType,
+    readerPreferencesType,
+  ],
 };

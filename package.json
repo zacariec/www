@@ -68,6 +68,7 @@
     "eslint-plugin-prettier": "^5.5.5",
     "prettier": "^3.8.1",
     "prettier-plugin-astro": "^1.1.0",
+    "puppeteer-core": "25.12.0",
     "react-email": "^5.2.10",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.8.0"

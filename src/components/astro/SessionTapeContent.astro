@@ -25,7 +25,7 @@ import OverlayScroll from "@/components/OverlayScroll.astro";
 import "@/styles/reading.css";
 import "@/styles/references.css";
 import ReferencesPanel from "./ReferencesPanel.astro";
-import {buildReferences} from "@/lib/references";
+import { buildReferences } from "@/lib/references";
 const Reference = (await import("./Reference.astro")).default;
 const Unfurl = (await import("./Unfurl.astro")).default;
 
@@ -61,9 +61,9 @@ const comments = session.comments.filter((comment) => comment.status === "approv
 const sections = new Map(session.sections.map((section) => [section.key, section.id]));
 let paragraphCount = 0;
 let figureCount = session.featuredImage?.url ? 1 : 0;
-const references=buildReferences(normalizeMarkdownShortcuts(session.content));
+const references = buildReferences(normalizeMarkdownShortcuts(session.content));
 const normalizedContent = references.content.map((node, index) => {
-  if (node._type === "unfurl") return {...node,entries:references.entries};
+  if (node._type === "unfurl") return { ...node, entries: references.entries };
   if (node._type === "block" && (!node.style || node.style === "normal") && !node.listItem) {
     const paragraphIndex = ++paragraphCount;
     return {
@@ -82,7 +82,12 @@ const normalizedContent = references.content.map((node, index) => {
   return node;
 });
 const ptComponents = {
-  type: { unfurl:Unfurl, referencePlacement: Reference, image: PortableTextImage, code: PortableTextCode },
+  type: {
+    unfurl: Unfurl,
+    referencePlacement: Reference,
+    image: PortableTextImage,
+    code: PortableTextCode,
+  },
   block: {
     normal: PortableTextParagraph,
     h2: PortableTextH2,
@@ -165,7 +170,12 @@ const ptComponents = {
       data-reading-article
       aria-label="Session article"
     >
-      <ReadingPanel sources={references.sources} session={session} paragraphCount={paragraphCount} mobile />
+      <ReadingPanel
+        sources={references.sources}
+        session={session}
+        paragraphCount={paragraphCount}
+        mobile
+      />
       {isTape && session.sections.length > 0 && (
         <nav class="article-contents article-contents--mobile" aria-label="Contents">
           <Window title="Contents">
@@ -207,7 +217,9 @@ const ptComponents = {
         <div class="article-eof">
           <GlyphDivider />
         </div>
-        {references.sources > 0 && <ReferencesPanel rows={references.rows} domains={references.domains}/>}
+        {references.sources > 0 && (
+          <ReferencesPanel rows={references.rows} domains={references.domains} />
+        )}
         <PostNeighbors post={session} posts={sessions} toneShift={config.toneShift} />
       </article>
       <aside class="reading-sidebar" aria-label="Reading tools">
@@ -236,7 +248,11 @@ const ptComponents = {
                   </Window>
                 </nav>
               )}
-              <ReadingPanel sources={references.sources} session={session} paragraphCount={paragraphCount} />
+              <ReadingPanel
+                sources={references.sources}
+                session={session}
+                paragraphCount={paragraphCount}
+              />
             </div>
           </OverlayScroll>
         </div>
