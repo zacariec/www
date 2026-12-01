@@ -59,3 +59,11 @@ a.unfurl-ticket:hover {transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(-
 .unfurl-strip+.unfurl-strip {border-top:0}
 .unfurl-strip strong {font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .unfurl-part:hover,.unfurl-strip:hover {background:var(--panel)}
+@media(max-width:720px){
+ .reference .source-box,.refs-ready .source-box {position:fixed;inset:auto 0 calc(61px + env(safe-area-inset-bottom))!important;width:100%!important;max-height:calc(85dvh - 61px);overflow:auto;border-inline:0;box-shadow:0 -5px 0 var(--ink);z-index:45}
+ .source-bar button {min-width:44px;min-height:44px}
+ .source-footer,.source-open {min-height:44px}
+ .ref-row {grid-template-columns:24px minmax(0,1fr);gap:6px}
+ .ref-chips {grid-column:2;max-width:100%}
+ .unfurl-part {flex-wrap:wrap}
+}

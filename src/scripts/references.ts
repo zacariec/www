@@ -76,6 +76,15 @@ export function initializeReferences(root:HTMLElement, signal:AbortSignal){
       event.preventDefault();event.target.click();
     }
   },{signal,capture:true});
+  let touchStart:number|null=null;
+  root.addEventListener("touchstart",event=>{
+    const target=event.target;
+    touchStart=mobile.matches && target instanceof Element && target.closest(".source-box") && target.closest(".source-box")!.scrollTop===0 ? event.touches[0].clientY : null;
+  },{signal,passive:true});
+  root.addEventListener("touchend",event=>{
+    if(touchStart!==null && event.changedTouches[0].clientY-touchStart>60) close(true);
+    touchStart=null;
+  },options);
   window.addEventListener("resize",position,options);
   window.addEventListener("scroll",position,{signal,passive:true});
   signal.addEventListener("abort",()=>{close();document.documentElement.classList.remove("refs-ready")},{once:true});
