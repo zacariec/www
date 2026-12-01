@@ -150,7 +150,7 @@ function initializeReading(root: HTMLElement) {
         node.textContent = `${percent}%`;
       });
       bars.forEach((node) => {
-        node.style.width = `${percent}%`;
+        node.style.transform = `scaleX(${percent / 100})`;
       });
       progress.forEach((node) => node.setAttribute("aria-valuenow", String(percent)));
       lastPercent = percent;

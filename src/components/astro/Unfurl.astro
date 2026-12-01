@@ -78,11 +78,15 @@ const preview = Astro.url.pathname.startsWith("/preview/");
                       <br />
                       {node.lines?.map((line, i) => (
                         <div>
-                          {i === node.lines!.length - 1 ? "└─" : "├─"} {line.label}{" "}
-                          <small>{line.note}</small>{" "}
-                          {line.source && node.entries.has(line.source._id) && (
-                            <RefNumber number={node.entries.get(line.source._id)!.number} />
-                          )}
+                          <span aria-hidden="true">
+                            {i === node.lines!.length - 1 ? "└─" : "├─"}
+                          </span>{" "}
+                          <span>
+                            {line.label} <small>{line.note}</small>{" "}
+                            {line.source && node.entries.has(line.source._id) && (
+                              <RefNumber number={node.entries.get(line.source._id)!.number} />
+                            )}
+                          </span>
                         </div>
                       ))}
                     </div>

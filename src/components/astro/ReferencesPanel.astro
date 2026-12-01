@@ -30,13 +30,6 @@ const para = (n: number) => "¶" + String(n).padStart(2, "0");
               .filter(Boolean)
               .join(" · ")}
           </div>
-          {r.placements
-            .filter((p) => p.quote)
-            .map((p) => (
-              <div class="ref-quote">
-                <small class="mono">{p.paragraph && para(p.paragraph)}</small>“{p.quote}”
-              </div>
-            ))}
         </div>
         <div class="ref-chips mono">
           {[...new Set(r.placements.flatMap((p) => (p.paragraph ? [p.paragraph] : [])))].map(
@@ -45,6 +38,13 @@ const para = (n: number) => "¶" + String(n).padStart(2, "0");
             ),
           )}
         </div>
+        {r.placements
+          .filter((p) => p.quote)
+          .map((p) => (
+            <div class="ref-quote">
+              <small class="mono">{p.paragraph && para(p.paragraph)}</small>“{p.quote}”
+            </div>
+          ))}
       </div>
     ))}
     <div class="ref-foot mono">

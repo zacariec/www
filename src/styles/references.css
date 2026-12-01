@@ -116,8 +116,7 @@ html:not(.refs-ready) .reference:focus-within .source-box {
   padding: 0 8px 10px;
   color: var(--mute);
 }
-.source-quote,
-.ref-quote {
+.source-quote {
   background: color-mix(in oklab, var(--source) 45%, var(--paper));
 }
 .source-quote {
@@ -159,6 +158,8 @@ html:not(.refs-ready) .reference:focus-within .source-box {
   background: color-mix(in oklab, var(--sand) 55%, var(--paper));
 }
 .ref-title {
+  display: block;
+  overflow-wrap: anywhere;
   font-size: 18px;
   line-height: 1.2;
 }
@@ -197,8 +198,11 @@ html:not(.refs-ready) .reference:focus-within .source-box {
   padding: 1px 5px;
 }
 .ref-quote {
-  margin-top: 3px;
-  padding: 7px 9px;
+  grid-column: 2 / -1;
+  padding: 3px 0 3px 10px;
+  border-inline-start: 3px solid var(--source);
+  font-weight: 400;
+  overflow-wrap: anywhere;
   display: grid;
   grid-template-columns: 34px 1fr;
   gap: 8px;
@@ -348,7 +352,55 @@ a.unfurl-ticket:hover {
     grid-column: 2;
     max-width: 100%;
   }
+  .ref-quote {
+    grid-column: 1 / -1;
+    grid-template-columns: 3ch minmax(0, 1fr);
+  }
+  .article-prose > .unfurl.unfurl {
+    margin-left: 0;
+  }
+  .unfurl-ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .unfurl-tile {
+    display: block;
+    height: 24px;
+    border-right: 0;
+    border-bottom: 1px solid var(--ink);
+  }
+  .unfurl-tile canvas {
+    height: 100%;
+    aspect-ratio: auto;
+  }
   .unfurl-part {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 4px 8px;
+    padding-block: 9px;
+  }
+  .unfurl-part strong {
+    grid-column: 2 / -1;
+    overflow-wrap: anywhere;
+  }
+  .unfurl-part small:nth-child(3) {
+    grid-column: 2;
+  }
+  .unfurl-part .ref-number {
+    justify-self: start;
+    margin: 0;
+  }
+  .unfurl-bar .ref-number,
+  .unfurl-tree .ref-number {
+    vertical-align: baseline;
+  }
+  .unfurl-tree > div {
+    display: grid;
+    grid-template-columns: 2ch minmax(0, 1fr);
+    column-gap: 1ch;
+    margin-block: 3px;
+  }
+  .unfurl-title,
+  .unfurl-tree {
+    overflow-wrap: anywhere;
   }
 }

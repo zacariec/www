@@ -483,8 +483,10 @@ a.article-neighbor:is(:hover, :focus-visible) {
 }
 .reading-progress > span {
   display: block;
-  width: 0;
+  width: 100%;
   height: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
   background: var(--ink);
 }
 .reading-panel__meta {
@@ -733,6 +735,7 @@ a.article-neighbor:is(:hover, :focus-visible) {
   .mobile-reading-bar {
     position: sticky;
     top: 0;
+    transform: translateZ(0);
     z-index: 15;
     display: block;
     margin: 0 -16px 24px;
