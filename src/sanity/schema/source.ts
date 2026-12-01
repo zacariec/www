@@ -1,3 +1,4 @@
+import {CitationAnnotation} from "../source-components";
 import {defineType, defineField, defineArrayMember} from "sanity";
 import {formatWritten} from "../../lib/session";
 
@@ -6,10 +7,14 @@ const placementFields = [
   defineField({...pointer("source"), validation:r=>r.required()}),
   defineField({name:"quote",type:"text",rows:3,validation:r=>r.max(300)}),
 ];
-export const citation = defineArrayMember({name:"citation",title:"Reference",type:"object",fields:placementFields});
+export const citation = defineArrayMember({name:"citation",title:"Reference",type:"object",components:{annotation:CitationAnnotation},fields:placementFields});
 export const citationMark = defineArrayMember({name:"citationMark",title:"Reference number",type:"object",fields:placementFields,preview:{select:{title:"source.title"}}});
 export const unfurl = defineArrayMember({
-  name:"unfurl",title:"Unfurl",type:"object",fields:[
+  name:"unfurl",title:"Unfurl",type:"object",
+  preview:{select:{sources:"sources",first:"sources.0.title",second:"sources.1.title",third:"sources.2.title"},prepare({sources,first,second,third}){
+    const extra=(sources?.length || 0)-3;
+    return {title:"Unfurl",subtitle:[first,second,third,extra>0?"+"+extra:""].filter(Boolean).join(" · ")};
+  }},fields:[
     defineField({name:"sources",type:"array",of:[{type:"reference",to:[{type:"source"}]}],validation:r=>r.required().min(1).unique()}),
     defineField({name:"display",type:"string",initialValue:"ticket",options:{list:["ticket","strip"]}}),
     defineField({name:"path",type:"string",hidden:({parent})=>parent?.sources?.length !== 1}),
