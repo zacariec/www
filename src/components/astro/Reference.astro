@@ -1,0 +1,38 @@
+---
+import { PortableText } from "astro-portabletext";
+import InlineWords from "./InlineWords.astro";
+import RefNumber from "./RefNumber.astro";
+import SourceBox from "./SourceBox.astro";
+import type { ReferenceNode } from "@/lib/references";
+interface Props {
+  node: ReferenceNode;
+}
+const { entry, quote, words, punctuation } = Astro.props.node;
+const components = { block: { normal: InlineWords } };
+const preview = Astro.url.pathname.startsWith("/preview/");
+---
+
+{entry ? (
+  <span class="reference" style={`--source:var(--${entry.tone})`}>
+    <a
+      class="ref-trigger"
+      href={words ? entry.url : `#ref-${entry.number}`}
+      aria-label={
+        words
+          ? undefined
+          : `Reference ${entry.number}: ${entry.title}, ${entry.domain}${quote ? ", with a quote" : ""}`
+      }
+      aria-haspopup="dialog"
+      aria-expanded="false"
+    >
+{words && <u><PortableText value={[words]} components={components}/></u>}{punctuation}&#8288;<RefNumber number={entry.number} quoted={!!quote}/>
+    </a>
+    <SourceBox {entry} {quote} />
+  </span>
+) : (
+  <>
+    {words && <PortableText value={[words]} components={components} />}
+    {punctuation}
+    {preview && <span class="ref-missing">?</span>}
+  </>
+)}

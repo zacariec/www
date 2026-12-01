@@ -1,4 +1,5 @@
 import { postHref } from "@/lib/post";
+import { referenceOutput } from "@/lib/reference-output";
 import { urlFor } from "@/lib/sanity/client";
 import { getAllPosts, getSiteConfig } from "@/lib/sanity/fetch";
 
@@ -20,6 +21,8 @@ export const GET: APIRoute = async () => {
       const url = xml(`${origin}${postHref(session)}`);
       let description = session.subtitle || session.excerpt;
       let enclosure = "";
+      const fullContent = session.kind === "roll" ? "" : referenceOutput(session.content, true);
+      if (fullContent && session.kind !== "roll") description = referenceOutput(session.content);
       if (session.kind === "roll") {
         const frames = session.groups.flatMap((group) => group.frames);
         description = [session.dek, ...frames.map((frame) => frame.caption)]
@@ -34,11 +37,11 @@ export const GET: APIRoute = async () => {
           enclosure = `<enclosure url="${xml(imageUrl)}" length="${image.size ?? 0}" type="${xml(type)}"/>`;
         }
       }
-      return `<item><title>${xml(session.title)}</title><link>${url}</link><guid isPermaLink="true">${url}</guid><pubDate>${new Date(session.date).toUTCString()}</pubDate><description>${xml(description)}</description>${enclosure}</item>`;
+      return `<item><title>${xml(session.title)}</title><link>${url}</link><guid isPermaLink="true">${url}</guid><pubDate>${new Date(session.date).toUTCString()}</pubDate><description>${xml(description)}</description>${fullContent ? `<content:encoded>${xml(fullContent)}</content:encoded>` : ""}${enclosure}</item>`;
     })
     .join("");
   return new Response(
-    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${xml(config.siteName)}</title><link>${xml(origin)}</link><description>${xml(config.siteDescription)}</description><language>en</language><atom:link href="${xml(origin)}/rss.xml" rel="self" type="application/rss+xml"/>${items}</channel></rss>`,
+    `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>${xml(config.siteName)}</title><link>${xml(origin)}</link><description>${xml(config.siteDescription)}</description><language>en</language><atom:link href="${xml(origin)}/rss.xml" rel="self" type="application/rss+xml"/>${items}</channel></rss>`,
     {
       headers: {
         "Content-Type": "application/rss+xml; charset=utf-8",

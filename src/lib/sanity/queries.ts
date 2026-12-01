@@ -13,9 +13,22 @@ export const COMMENT_PROJECTION = `
 
 // Body-derived values are finalized by deriveSession, shared with Studio and mail.
 // Number is projected against the complete chronology, never a paginated subset.
+export function projectBody(includeSourceDrafts = false) {
+  const sourceProjection = `_id, title, url, author, kind, publishedAt${
+    includeSourceDrafts ? "" : ', "draftOnly": _originalId in path("drafts.**")'
+  }`;
+  return `content[]{
+  ...,
+  _type == "block" => {
+    markDefs[]{..., _type=="citation" => {"source":source->{${sourceProjection}}}},
+    children[]{..., _type=="citationMark" => {"source":source->{${sourceProjection}}}}
+  },
+  _type == "unfurl" => {"sources":sources[]->{${sourceProjection}}, lines[]{..., "source":source->{${sourceProjection}}}}
+}`;
+}
 export const SESSION_PROJECTION = `
   _id, title, "slug": slug.current, subtitle, "date": publishedAt,
-  "dateModified": coalesce(dateModified, publishedAt), excerpt, content, sideNote,
+  "dateModified": coalesce(dateModified, publishedAt), excerpt, ${projectBody()}, sideNote,
   "number": count(*[_type == "sessionTape" && !(_id in path("drafts.**")) &&
     (publishedAt < ^.publishedAt || (publishedAt == ^.publishedAt && _id < ^._id))]) + 1,
   kind, state, coverSeed, toneOverride, readTimeOverride,
