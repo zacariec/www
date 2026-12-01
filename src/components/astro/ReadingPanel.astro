@@ -14,26 +14,28 @@ const total = `¶${String(paragraphCount).padStart(2, "0")}`;
 ---
 
 {mobile ? (
-  <div class="mobile-reading-bar" aria-label="Reading progress">
-    <div class="mobile-reading-bar__meta">
-      <span>
-        {sessionId(session.number)} · <span data-reading-percent>0%</span>
-      </span>
-      <span data-reading-left>~{session.readTime} min left</span>
-      <span>
-        <span data-reading-paragraph>{current}</span> / {total}
-      </span>
-    </div>
-    <div
-      class="reading-progress"
-      role="progressbar"
-      aria-label="Article progress"
-      aria-valuemin="0"
-      aria-valuemax="100"
-      aria-valuenow="0"
-      data-reading-progress
-    >
-      <span data-reading-bar></span>
+  <div class="mobile-reading-slot">
+    <div class="mobile-reading-bar" aria-label="Reading progress">
+      <div class="mobile-reading-bar__meta">
+        <span>
+          {sessionId(session.number)} · <span data-reading-percent>0%</span>
+        </span>
+        <span data-reading-left>~{session.readTime} min left</span>
+        <span>
+          <span data-reading-paragraph>{current}</span> / {total}
+        </span>
+      </div>
+      <div
+        class="reading-progress"
+        role="progressbar"
+        aria-label="Article progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+        data-reading-progress
+      >
+        <span data-reading-bar></span>
+      </div>
     </div>
   </div>
 ) : (

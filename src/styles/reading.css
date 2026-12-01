@@ -534,7 +534,7 @@ a.article-neighbor:is(:hover, :focus-visible) {
     monospace;
   color: var(--mute);
 }
-.mobile-reading-bar,
+.mobile-reading-slot,
 .article-contents--mobile {
   display: none;
 }
@@ -732,16 +732,25 @@ a.article-neighbor:is(:hover, :focus-visible) {
   .reading-sidebar {
     display: none;
   }
-  .mobile-reading-bar {
-    position: sticky;
-    top: 0;
-    transform: translateZ(0);
-    z-index: 15;
+  .mobile-reading-slot {
     display: block;
     margin: 0 -16px 24px;
+    /* Reserve the bar's measured height when it leaves document flow. */
+    min-height: var(--reading-bar-height, 0px);
+  }
+  .mobile-reading-bar {
     background: var(--paper);
     border-top: 1px solid var(--ink);
     border-bottom: 1px solid var(--ink);
+  }
+  .mobile-reading-slot[data-pinned] .mobile-reading-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 15;
+  }
+  .mobile-reading-slot[data-ended] .mobile-reading-bar {
+    position: absolute;
+    inset: auto -16px 0;
   }
   .mobile-reading-bar__meta {
     display: grid;
