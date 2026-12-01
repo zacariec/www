@@ -114,30 +114,12 @@ export function normalizeMarkdownShortcuts(
     const { children } = node;
     if (!children || children.length === 0) return node;
 
-    const spans: PortableTextSpan[] = [];
-    const passthrough: { index: number; child: SanityTextBlock["children"][number] }[] = [];
-    children.forEach((child, childIndex) => {
-      if (isSpan(child)) {
-        spans.push(child);
-      } else {
-        passthrough.push({ index: childIndex, child });
-      }
-    });
-
-    let transformed = applyMarkPattern(spans, BACKTICK_PATTERN, "code");
-    transformed = applyMarkPattern(transformed, STRONG_PATTERN, "strong");
-
-    if (passthrough.length === 0) {
-      return { ...node, children: transformed };
+    const rebuilt: SanityTextBlock["children"] = [];
+    for (const child of children) {
+      if (!isSpan(child)) { rebuilt.push(child); continue; }
+      const marked = applyMarkPattern([child], BACKTICK_PATTERN, "code");
+      rebuilt.push(...applyMarkPattern(marked, STRONG_PATTERN, "strong"));
     }
-
-    // Reinsert non-span children (hardBreak, etc.) at roughly their original
-    // positions. Exact ordering for mixed content is ambiguous after a
-    // split; this is close enough and in practice spans dominate.
-    const rebuilt: SanityTextBlock["children"] = [...transformed];
-    passthrough.forEach((entry) => {
-      rebuilt.splice(Math.min(entry.index, rebuilt.length), 0, entry.child);
-    });
     return { ...node, children: rebuilt };
   });
 }
