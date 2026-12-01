@@ -27,6 +27,7 @@ import "@/styles/references.css";
 import ReferencesPanel from "./ReferencesPanel.astro";
 import {buildReferences} from "@/lib/references";
 const Reference = (await import("./Reference.astro")).default;
+const Unfurl = (await import("./Unfurl.astro")).default;
 
 // Dynamic imports keep Astro serializers out of Vite's JS dependency scanner.
 const PortableTextImage = (await import("./PortableTextImage.astro")).default;
@@ -62,6 +63,7 @@ let paragraphCount = 0;
 let figureCount = session.featuredImage?.url ? 1 : 0;
 const references=buildReferences(normalizeMarkdownShortcuts(session.content));
 const normalizedContent = references.content.map((node, index) => {
+  if (node._type === "unfurl") return {...node,entries:references.entries};
   if (node._type === "block" && (!node.style || node.style === "normal") && !node.listItem) {
     const paragraphIndex = ++paragraphCount;
     return {
@@ -80,7 +82,7 @@ const normalizedContent = references.content.map((node, index) => {
   return node;
 });
 const ptComponents = {
-  type: { referencePlacement: Reference, image: PortableTextImage, code: PortableTextCode },
+  type: { unfurl:Unfurl, referencePlacement: Reference, image: PortableTextImage, code: PortableTextCode },
   block: {
     normal: PortableTextParagraph,
     h2: PortableTextH2,
