@@ -6,8 +6,9 @@ interface Props {
   session: SanitySessionTape;
   paragraphCount: number;
   mobile?: boolean;
+  sources?: number;
 }
-const { session, paragraphCount, mobile = false } = Astro.props;
+const { session, paragraphCount, sources = 0, mobile = false } = Astro.props;
 const current = paragraphCount ? "¶01" : "¶00";
 const total = `¶${String(paragraphCount).padStart(2, "0")}`;
 ---
@@ -58,6 +59,7 @@ const total = `¶${String(paragraphCount).padStart(2, "0")}`;
         </span>
       </div>
     </div>
+    {sources > 0 && <a class="reading-panel__thread" href="#references"><span>↗ {sources} sources</span><span>↓</span></a>}
     <a class="reading-panel__thread" href="#thread">
       <span>
         ↳ <span data-reply-count>{session.commentCount}</span> in thread

@@ -1,0 +1,17 @@
+---
+import type {ReferenceEntry} from "@/lib/references";
+import Window from "./Window.astro";
+import RefNumber from "./RefNumber.astro";
+import {formatWritten} from "@/lib/session";
+interface Props {rows:ReferenceEntry[];domains:number}
+const {rows,domains}=Astro.props;
+const para=(n:number)=>"¶"+String(n).padStart(2,"0");
+---
+<section class="references article-neighbors" id="references"><Window title="References 1.0"><span slot="right">{rows.length} sources · {domains} domains</span>
+{rows.map(r=><div class="ref-row" id={`ref-${r.number}`} style={`--source:var(--${r.tone})`}>
+  <RefNumber number={r.number}/><div><a class="ref-title" href={r.url} target="_blank" rel="noopener">{r.title} ↗</a>
+  <div class="ref-meta mono"><i></i><b>{r.domain}</b> {r.author} {[r.kind?.toUpperCase(),r.publishedAt && formatWritten(r.publishedAt)].filter(Boolean).join(" · ")}</div>
+  {r.placements.filter(p=>p.quote).map(p=><div class="ref-quote"><small class="mono">{p.paragraph && para(p.paragraph)}</small>“{p.quote}”</div>)}</div>
+  <div class="ref-chips mono">{[...new Set(r.placements.flatMap(p=>p.paragraph?[p.paragraph]:[]))].map(n=><a href={`#p${n}`}>{para(n)}</a>)}</div>
+</div>)}
+<div class="ref-foot mono"><span>¶ jumps back to where it’s cited</span><span>quotes belong to the paragraph that used them</span></div></Window></section>

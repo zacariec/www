@@ -1,0 +1,5 @@
+---
+interface Props { number:number; quoted?:boolean }
+const {number,quoted}=Astro.props;
+---
+<span class:list={["ref-number",{quoted}]}>{number}{quoted && "”"}</span>

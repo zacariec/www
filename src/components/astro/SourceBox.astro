@@ -1,0 +1,15 @@
+---
+import type {ReferenceEntry} from "@/lib/references";
+import {formatWritten} from "@/lib/session";
+interface Props {entry:ReferenceEntry;quote?:string}
+const {entry:r,quote}=Astro.props;
+---
+<span class="source-box" role="dialog" aria-label={`Reference ${r.number}`}>
+  <span class="source-bar"><span>Ref {r.number} · {r.kind?.toUpperCase()}</span><span>{r.publishedAt && formatWritten(r.publishedAt)} <button aria-label="Close" type="button">×</button></span></span>
+  <a class="source-link" href={r.url} target="_blank" rel="noopener">
+    {quote && <span class="source-quote">“{quote}”</span>}
+    <span class="source-title">{r.title}</span><span class="source-by">{[r.domain,r.author].filter(Boolean).join(" · ")}</span>
+    <span class="source-open">Open {r.domain}<span>↗</span></span>
+  </a>
+  <a class="source-footer" href={`#ref-${r.number}`}>Ref {r.number} in the list<span>↓</span></a>
+</span>
