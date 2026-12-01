@@ -7,6 +7,9 @@ function initializeReading(root: HTMLElement) {
   const bodyElement = root.querySelector<HTMLElement>("[data-reading-body]");
   const dialogElement = root.querySelector<HTMLDialogElement>("[data-paragraph-dialog]");
   if (!article || !bodyElement || !dialogElement) return;
+  const readingArticle = article;
+  const mobileSlot = root.querySelector<HTMLElement>(".mobile-reading-slot");
+  const mobileBar = mobileSlot?.querySelector<HTMLElement>(".mobile-reading-bar");
   const body = bodyElement;
   const dialog = dialogElement;
   const highlightElement = dialog.querySelector<HTMLButtonElement>("[data-highlight-toggle]");
@@ -145,12 +148,22 @@ function initializeReading(root: HTMLElement) {
       if (paragraphs[index].getBoundingClientRect().top <= readingLine) current = index + 1;
       else break;
     }
+    if (mobile.matches && mobileSlot && mobileBar) {
+      const height = mobileBar.offsetHeight;
+      const ended = readingArticle.getBoundingClientRect().bottom <= height;
+      const pinned = !ended && mobileSlot.getBoundingClientRect().top <= 0;
+      const size = `${height}px`;
+      if (mobileSlot.style.getPropertyValue("--reading-bar-height") !== size)
+        mobileSlot.style.setProperty("--reading-bar-height", size);
+      mobileSlot.toggleAttribute("data-pinned", pinned);
+      mobileSlot.toggleAttribute("data-ended", ended);
+    }
     if (percent !== lastPercent) {
       percentages.forEach((node) => {
         node.textContent = `${percent}%`;
       });
       bars.forEach((node) => {
-        node.style.width = `${percent}%`;
+        node.style.transform = `scaleX(${percent / 100})`;
       });
       progress.forEach((node) => node.setAttribute("aria-valuenow", String(percent)));
       lastPercent = percent;
@@ -318,6 +331,7 @@ function initializeReading(root: HTMLElement) {
   mobile.addEventListener("change", positionDialog, options);
   const resize = new ResizeObserver(scheduleProgress);
   resize.observe(body);
+  if (mobileBar) resize.observe(mobileBar);
   paintHighlights();
   updateProgress();
   const initialAnchor = /^#p(\d+)$/.exec(window.location.hash);
