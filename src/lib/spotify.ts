@@ -17,7 +17,6 @@ const API = "https://api.spotify.com/v1";
 const CACHE_TTL_MS = 30_000;
 const CACHE_KEY = "https://zcarr.dev/_cache/spotify-now-playing-v3";
 const tokens = new Map<string, { value: string; expiresAt: number }>();
-let pendingSnapshot: Promise<NowPlayingData | null> | null = null;
 
 type Track = z.infer<typeof spotifyTrackSchema>;
 interface SpotifyTrack {
@@ -155,11 +154,8 @@ async function cachedNowPlaying(): Promise<NowPlayingData | null> {
 }
 
 export async function getNowPlaying(): Promise<NowPlayingData | null> {
-  // Coalesce simultaneous header/footer/API reads while the shared cache is being filled.
-  pendingSnapshot ??= cachedNowPlaying().finally(() => {
-    pendingSnapshot = null;
-  });
-  return pendingSnapshot;
+  // Never cache an in-flight Promise across requests in Cloudflare Workers.
+  return cachedNowPlaying();
 }
 
 export async function getSpotifyTrack(
