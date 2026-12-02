@@ -49,10 +49,11 @@ export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
 export const SHIKI_THEME = "tokyo-night";
 
-let highlighterPromise: Promise<HighlighterCore> | null = null;
+let cachedHighlighter: HighlighterCore | null = null;
 
 export async function getHighlighter(): Promise<HighlighterCore> {
-  highlighterPromise ??= createHighlighterCore({
+  if (cachedHighlighter) return cachedHighlighter;
+  const instance = await createHighlighterCore({
     engine: createJavaScriptRegexEngine(),
     themes: [import("@shikijs/themes/tokyo-night")],
     langs: [
@@ -71,7 +72,8 @@ export async function getHighlighter(): Promise<HighlighterCore> {
       import("@shikijs/langs/yaml"),
     ],
   });
-  return highlighterPromise;
+  cachedHighlighter = instance;
+  return instance;
 }
 
 export function isSupportedLanguage(lang: string): lang is SupportedLanguage {
