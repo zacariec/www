@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { deriveSession } from "@/lib/session";
 
+import { isCacheableHtmlResponse, shouldBypassEdgeCache, shouldCachePath } from "./edge-cache";
 import { homeJsonLd, sessionTapeJsonLd } from "./jsonld";
 import { buildLlmsFullTxt, buildLlmsTxt } from "./llms";
 import { buildSitemapXml } from "./sitemap";
@@ -180,5 +181,89 @@ describe("JSON-LD & session SEO overrides", () => {
     });
 
     expect(blank.seo).toBeUndefined();
+  });
+});
+
+describe("Worker edge cache policy", () => {
+  test("allows public routes and excludes private/interactive prefixes", () => {
+    expect(shouldCachePath("/")).toBe(true);
+    expect(shouldCachePath("/sessions")).toBe(true);
+    expect(shouldCachePath("/sessions/all-in-or-nothing")).toBe(true);
+    expect(shouldCachePath("/rolls/tokyo-film-roll")).toBe(true);
+
+    expect(shouldCachePath("/studio")).toBe(false);
+    expect(shouldCachePath("/studio/structure")).toBe(false);
+    expect(shouldCachePath("/api/reads")).toBe(false);
+    expect(shouldCachePath("/preview/sessions/draft")).toBe(false);
+    expect(shouldCachePath("/preferences")).toBe(false);
+    expect(shouldCachePath("/unsubscribe")).toBe(false);
+  });
+
+  test("bypasses cache for Better Auth cookies, Sanity preview cookies, and preview query params", () => {
+    const url = new URL("https://zcarr.dev/sessions/all-in-or-nothing");
+    expect(shouldBypassEdgeCache(new Request(url), url)).toBe(false);
+    expect(
+      shouldBypassEdgeCache(new Request(url, { headers: { cookie: "theme=dark" } }), url),
+    ).toBe(false);
+
+    expect(
+      shouldBypassEdgeCache(
+        new Request(url, { headers: { cookie: "better-auth.session_token=abc" } }),
+        url,
+      ),
+    ).toBe(true);
+    expect(
+      shouldBypassEdgeCache(
+        new Request(url, { headers: { cookie: "__Secure-better-auth.session_token=abc" } }),
+        url,
+      ),
+    ).toBe(true);
+    expect(
+      shouldBypassEdgeCache(new Request(url, { headers: { cookie: "__sanity_preview=1" } }), url),
+    ).toBe(true);
+
+    const previewUrl = new URL("https://zcarr.dev/sessions/all-in-or-nothing?preview=1");
+    expect(shouldBypassEdgeCache(new Request(previewUrl), previewUrl)).toBe(true);
+  });
+
+  test("only caches 200 text/html responses without Set-Cookie or private/no-store", () => {
+    expect(
+      isCacheableHtmlResponse(
+        new Response("<h1>ok</h1>", {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      isCacheableHtmlResponse(
+        new Response("<h1>ok</h1>", {
+          status: 200,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "set-cookie": "better-auth.session_token=x",
+          },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isCacheableHtmlResponse(
+        new Response("{}", {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      isCacheableHtmlResponse(
+        new Response("<h1>ok</h1>", {
+          status: 200,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "cache-control": "private, no-store",
+          },
+        }),
+      ),
+    ).toBe(false);
   });
 });

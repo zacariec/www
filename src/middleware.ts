@@ -1,42 +1,40 @@
 /**
- * Legacy route redirects, trailing-slash normalization, and edge cache policy for SSR pages.
+ * Legacy route redirects, trailing-slash normalization, and Worker edge caching for SSR pages.
  *
  * Why this exists
  * ---------------
- * We flipped to `output: "server"` so new Sanity content shows up without a
- * redeploy. Without a cache directive, every request would round-trip through
- * the Worker and hit Sanity — wasteful for content that changes once a day.
- *
- * We set a Cloudflare-friendly Cache-Control on successful GET HTML responses
- * so the edge holds a page for ~60s, then serves stale while it refetches in
- * the background. Published content is visible worldwide within a minute of
- * publish without any webhook plumbing.
+ * `zcarr.dev` runs on a Cloudflare Workers Custom Domain (`custom_domain: true`),
+ * which executes before zone proxy Cache Rules. We use `caches.default` directly
+ * in the Worker so public GET/HEAD HTML responses are served from the edge for
+ * ~60s (`s-maxage=60, stale-while-revalidate=300`) without round-tripping to
+ * Sanity on every visit.
  *
  * Opt-outs
  * --------
- *  - Non-GET (POST, etc.) — never cache
- *  - Studio, preview routes, API, auth — personalised or interactive
- *  - Non-200 responses (404, redirects) — leave untouched
- *  - Responses that already set Cache-Control — respect them
+ *  - Non-GET/HEAD (POST, etc.) — never cache
+ *  - Studio, preview routes, API, auth, preferences, unsubscribe — personalised or interactive
+ *  - Requests carrying auth (`better-auth.*`) or Sanity preview (`__sanity_preview`) cookies
+ *    or non-empty preview query params — bypass cache (`X-Edge-Cache: BYPASS`)
+ *  - Non-200 responses or responses with `Set-Cookie` / `private` / `no-store` — never cache
  */
 import { defineMiddleware } from "astro:middleware";
+import { waitUntil } from "cloudflare:workers";
 
-const CACHE_CONTROL_VALUE = "public, s-maxage=60, stale-while-revalidate=300";
+import {
+  buildEdgeCacheKey,
+  CACHE_CONTROL_VALUE,
+  getDefaultEdgeCache,
+  isCacheableHtmlResponse,
+  shouldBypassEdgeCache,
+  shouldCachePath,
+} from "@/lib/seo/edge-cache";
+
 const SAFE_METHODS: Record<string, true | undefined> = { GET: true, HEAD: true, OPTIONS: true };
 const FORM_CONTENT_TYPES = [
   "application/x-www-form-urlencoded",
   "multipart/form-data",
   "text/plain",
 ];
-
-const NO_CACHE_PREFIXES = [
-  "/studio",
-  "/api/",
-  "/preview/",
-  "/preferences",
-  "/unsubscribe",
-  "/og/render",
-] as const;
 
 const NO_INDEX_ROUTES = [
   "/studio",
@@ -48,10 +46,6 @@ const NO_INDEX_ROUTES = [
 ];
 
 const PRESERVE_TRAILING_SLASH_PREFIXES = ["/studio", "/api"] as const;
-
-function shouldCache(pathname: string): boolean {
-  return !NO_CACHE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-}
 
 function shouldNormalizeTrailingSlash(pathname: string): boolean {
   if (pathname.length <= 1 || !pathname.endsWith("/")) return false;
@@ -84,6 +78,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Redirect at runtime: generated asset rules append /index.html to dynamic
   // destinations, but sessions are SSR routes rather than static HTML files.
   const { pathname, search } = context.url;
+  const isReadMethod = context.request.method === "GET" || context.request.method === "HEAD";
   if (pathname === "/sitemap-index.xml" || pathname === "/sitemap-0.xml") {
     return context.redirect("/sitemap.xml", 301);
   }
@@ -94,12 +89,31 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const rest = pathname.slice("/blog".length).replace(/\/+$/, "");
     return context.redirect(`/sessions${rest}${search}`, 301);
   }
-  if (
-    (context.request.method === "GET" || context.request.method === "HEAD") &&
-    shouldNormalizeTrailingSlash(pathname)
-  ) {
+  if (isReadMethod && shouldNormalizeTrailingSlash(pathname)) {
     const normalized = pathname.replace(/\/+$/, "") || "/";
     return context.redirect(`${normalized}${search}`, 301);
+  }
+
+  const pathCacheable = isReadMethod && shouldCachePath(pathname);
+  const bypassEdgeCache = pathCacheable && shouldBypassEdgeCache(context.request, context.url);
+  const edgeCache = pathCacheable && !bypassEdgeCache ? getDefaultEdgeCache() : null;
+  const cacheKey = edgeCache ? buildEdgeCacheKey(context.url) : null;
+
+  if (edgeCache && cacheKey) {
+    try {
+      const cached = await edgeCache.match(cacheKey);
+      if (cached) {
+        const headers = new Headers(cached.headers);
+        headers.set("X-Edge-Cache", "HIT");
+        return new Response(context.request.method === "HEAD" ? null : cached.body, {
+          status: cached.status,
+          statusText: cached.statusText,
+          headers,
+        });
+      }
+    } catch {
+      // Cache lookup failures must fall through to normal SSR rendering.
+    }
   }
 
   let response = await next();
@@ -112,14 +126,32 @@ export const onRequest = defineMiddleware(async (context, next) => {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
 
-  if (context.request.method !== "GET") return response;
-  if (response.status !== 200) return response;
-  if (response.headers.get("cache-control")) return response;
-  if (!shouldCache(context.url.pathname)) return response;
+  if (!pathCacheable) return response;
 
   const contentType = response.headers.get("content-type") ?? "";
-  if (!contentType.includes("text/html")) return response;
+  if (bypassEdgeCache && response.status === 200 && contentType.includes("text/html")) {
+    response = new Response(response.body, response);
+    response.headers.set("X-Edge-Cache", "BYPASS");
+    return response;
+  }
 
-  response.headers.set("cache-control", CACHE_CONTROL_VALUE);
+  if (!isCacheableHtmlResponse(response)) return response;
+
+  response = new Response(response.body, response);
+  if (!response.headers.get("cache-control")) {
+    response.headers.set("cache-control", CACHE_CONTROL_VALUE);
+  }
+
+  if (context.request.method === "GET" && edgeCache && cacheKey) {
+    const responseToCache = response.clone();
+    try {
+      waitUntil(edgeCache.put(cacheKey, responseToCache).catch(() => undefined));
+    } catch {
+      // Outside the Workers runtime (e.g., local dev), fall back to best-effort async put.
+      await edgeCache.put(cacheKey, responseToCache).catch(() => undefined);
+    }
+    response.headers.set("X-Edge-Cache", "MISS");
+  }
+
   return response;
 });
