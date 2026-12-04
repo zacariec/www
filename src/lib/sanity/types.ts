@@ -68,6 +68,7 @@ export interface SanitySessionTape {
   relatedIds: string[];
   writtenTo?: WrittenTo;
   featuredImage?: { asset: { _ref: string }; url?: string; alt?: string };
+  seo?: { title?: string; description?: string };
   comments: SanityComment[];
   commentCount: number;
 }

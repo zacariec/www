@@ -1,9 +1,7 @@
 import process from "node:process";
 
 import cloudflare from "@astrojs/cloudflare";
-import partytown from "@astrojs/partytown";
 import react from "@astrojs/react";
-import sitemap from "@astrojs/sitemap";
 import sanity from "@sanity/astro";
 import { defineConfig } from "astro/config";
 
@@ -28,12 +26,6 @@ export default defineConfig({
       studioBasePath: "/studio",
     }),
     react(),
-    sitemap(),
-    partytown({
-      config: {
-        forward: ["umami.track"],
-      },
-    }),
   ],
   vite: {
     resolve: {

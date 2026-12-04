@@ -35,6 +35,7 @@ export const SESSION_PROJECTION = `
   "tags": coalesce(tags, []), "relatedIds": coalesce(related[]._ref, []),
   writtenTo { track, artist, spotifyUrl },
   featuredImage { asset, "url": asset->url, alt },
+  seo { title, description },
   "commentCount": count(*[_type == "comment" && session._ref == ^._id && status == "approved"])
 `;
 const published = `_type == "sessionTape" && !(_id in path("drafts.**")) && publishedAt <= now()`;

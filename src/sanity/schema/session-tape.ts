@@ -283,6 +283,16 @@ export const sessionTapeType = defineType({
       type: "text",
       rows: 3,
     }),
+    defineField({
+      name: "seo",
+      title: "Search & sharing overrides",
+      type: "object",
+      description: "Optional. Defaults to the session title and subtitle/excerpt.",
+      fields: [
+        defineField({ name: "title", title: "Title", type: "string" }),
+        defineField({ name: "description", title: "Description", type: "text", rows: 3 }),
+      ],
+    }),
   ],
   orderings: [
     {

@@ -30,6 +30,7 @@ export interface SessionSource {
   relatedIds?: string[] | null;
   writtenTo?: SanitySessionTape["writtenTo"] | null;
   featuredImage?: SanitySessionTape["featuredImage"];
+  seo?: { title?: string | null; description?: string | null } | null;
   comments?: SanityComment[];
   commentCount?: number;
 }
@@ -168,6 +169,13 @@ export function deriveSession(input: SessionSource, number = input.number ?? 1):
         ? { track: writtenTo.track, artist: writtenTo.artist, spotifyUrl: writtenTo.spotifyUrl }
         : undefined,
     featuredImage: input.featuredImage,
+    seo:
+      input.seo?.title?.trim() || input.seo?.description?.trim()
+        ? {
+            ...(input.seo.title?.trim() ? { title: input.seo.title.trim() } : {}),
+            ...(input.seo.description?.trim() ? { description: input.seo.description.trim() } : {}),
+          }
+        : undefined,
     comments,
     commentCount: input.commentCount ?? comments.length,
   };

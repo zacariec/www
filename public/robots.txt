@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /studio/
 
-Sitemap: https://zcarr.dev/sitemap-index.xml
+Sitemap: https://zcarr.dev/sitemap.xml

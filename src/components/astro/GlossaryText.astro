@@ -3,16 +3,7 @@ interface Props {
   text: string;
 }
 const { text } = Astro.props;
-const definitions: Record<string, string> = {
-  session:
-    "Me writing, just smashing out my thoughts and how I feel. They're not blogs, they're sessions.",
-  tape: "A long-form session. A full build written up, start to finish.",
-  cortex:
-    "One branch per session, longer sessions grow longer branches, tapes end in a square node.",
-  thought: "Short posts from elsewhere, collected on the timeline.",
-};
 const parts = text.split(/(\b(?:sessions?|tapes?|cortex(?:es)?|cortices|thoughts?)\b)/gi);
-const prefix = `glossary-${crypto.randomUUID()}`;
 function termFor(part: string) {
   const word = part.toLowerCase();
   return word.startsWith("cort") ? "cortex" : word.replace(/s$/, "");
@@ -24,13 +15,9 @@ function termFor(part: string) {
     part
   ) : (
     <span class="glossary-term" data-glossary>
-      <button type="button" class="glossary-trigger" aria-describedby={`${prefix}-${index}`}>
+      <button type="button" class="glossary-trigger" data-glossary-term={termFor(part)}>
         {part}
       </button>
-      <span class="glossary-tip" role="tooltip" id={`${prefix}-${index}`} hidden>
-        <span class="glossary-label mono">{termFor(part)}</span>
-        <span class="glossary-definition">{definitions[termFor(part)]}</span>
-      </span>
     </span>
   ),
 )}
@@ -55,7 +42,7 @@ function termFor(part: string) {
     text-underline-offset: 0.15em;
     cursor: help;
   }
-  .glossary-tip {
+  :global(.glossary-tip) {
     position: fixed;
     z-index: 80;
     width: min(300px, calc(100vw - 32px));
@@ -72,36 +59,76 @@ function termFor(part: string) {
     letter-spacing: normal;
     white-space: normal;
   }
-  .glossary-tip[hidden] {
+  :global(.glossary-tip[hidden]) {
     display: none;
   }
-  .glossary-label,
-  .glossary-definition {
+  :global(.glossary-label),
+  :global(.glossary-definition) {
     display: block;
     padding: 10px 12px;
   }
-  .glossary-label {
+  :global(.glossary-label) {
     border-bottom: 1px solid var(--ink);
     font-size: 11px;
   }
 </style>
 <script>
+  const DEFINITIONS: Record<string, string> = {
+    session:
+      "Me writing, just smashing out my thoughts and how I feel. They're not blogs, they're sessions.",
+    tape: "A long-form session. A full build written up, start to finish.",
+    cortex:
+      "One branch per session, longer sessions grow longer branches, tapes end in a square node.",
+    thought: "Short posts from elsewhere, collected on the timeline.",
+  };
+
   let disposeGlossary: (() => void) | undefined;
   function initializeGlossary() {
     if (disposeGlossary) return;
+    const triggers = document.querySelectorAll<HTMLButtonElement>("[data-glossary-term]");
+    if (triggers.length === 0) return;
+
     const controller = new AbortController();
     const options = { signal: controller.signal };
-    const leaveTimers = new Set<number>();
-    let active: HTMLElement | null = null;
-    const close = () => {
-      active?.querySelector<HTMLElement>("[role=tooltip]")?.setAttribute("hidden", "");
-      active = null;
+    const tooltipId = "glossary-tooltip";
+
+    let tooltip = document.getElementById(tooltipId) as HTMLDivElement | null;
+    if (!tooltip) {
+      tooltip = document.createElement("div");
+      tooltip.id = tooltipId;
+      tooltip.className = "glossary-tip";
+      tooltip.setAttribute("role", "tooltip");
+      tooltip.hidden = true;
+      const label = document.createElement("span");
+      label.className = "glossary-label mono";
+      const definition = document.createElement("span");
+      definition.className = "glossary-definition";
+      tooltip.append(label, definition);
+      document.body.append(tooltip);
+    }
+
+    const labelEl = tooltip.querySelector<HTMLElement>(".glossary-label");
+    const definitionEl = tooltip.querySelector<HTMLElement>(".glossary-definition");
+    let active: HTMLButtonElement | null = null;
+    let leaveTimer: number | undefined;
+
+    const cancelLeave = () => {
+      if (leaveTimer !== undefined) {
+        clearTimeout(leaveTimer);
+        leaveTimer = undefined;
+      }
     };
+
+    const close = () => {
+      cancelLeave();
+      active?.removeAttribute("aria-describedby");
+      active = null;
+      if (tooltip) tooltip.hidden = true;
+    };
+
     const position = () => {
-      const trigger = active?.querySelector<HTMLButtonElement>("button");
-      const tooltip = active?.querySelector<HTMLElement>("[role=tooltip]");
-      if (!trigger || !tooltip) return;
-      const rect = trigger.getBoundingClientRect();
+      if (!active || !tooltip || tooltip.hidden) return;
+      const rect = active.getBoundingClientRect();
       const width = tooltip.offsetWidth;
       const height = tooltip.offsetHeight;
       const left = Math.max(16, Math.min(rect.left, window.innerWidth - width - 16));
@@ -111,50 +138,50 @@ function termFor(part: string) {
       tooltip.style.left = `${left}px`;
       tooltip.style.top = `${top}px`;
     };
-    for (const term of document.querySelectorAll<HTMLElement>("[data-glossary]")) {
-      const trigger = term.querySelector<HTMLButtonElement>("button");
-      const tooltip = term.querySelector<HTMLElement>("[role=tooltip]");
-      if (!trigger || !tooltip) continue;
-      let leaveTimer: number | undefined;
-      const open = () => {
-        clearTimeout(leaveTimer);
-        if (leaveTimer !== undefined) leaveTimers.delete(leaveTimer);
+
+    const scheduleClose = () => {
+      cancelLeave();
+      // Leave a small bridge to the paper tooltip so it remains hoverable.
+      leaveTimer = window.setTimeout(() => {
         leaveTimer = undefined;
-        if (active !== term) close();
-        active = term;
-        tooltip.hidden = false;
+        if (active && !active.matches(":focus, :hover") && !tooltip?.matches(":hover")) {
+          close();
+        }
+      }, 120);
+    };
+
+    tooltip.addEventListener("pointerenter", cancelLeave, options);
+    tooltip.addEventListener("pointerleave", scheduleClose, options);
+
+    for (const trigger of triggers) {
+      const term = trigger.dataset.glossaryTerm ?? "";
+      const copy = DEFINITIONS[term];
+      if (!copy) continue;
+
+      const open = () => {
+        cancelLeave();
+        if (active && active !== trigger) active.removeAttribute("aria-describedby");
+        active = trigger;
+        if (labelEl) labelEl.textContent = term;
+        if (definitionEl) definitionEl.textContent = copy;
+        trigger.setAttribute("aria-describedby", tooltipId);
+        if (tooltip) tooltip.hidden = false;
         position();
       };
-      term.addEventListener("pointerenter", open, options);
-      term.addEventListener(
-        "pointerleave",
-        () => {
-          // Leave a small bridge to the paper tooltip so it remains hoverable.
-          clearTimeout(leaveTimer);
-          if (leaveTimer !== undefined) leaveTimers.delete(leaveTimer);
-          leaveTimer = window.setTimeout(() => {
-            if (leaveTimer !== undefined) leaveTimers.delete(leaveTimer);
-            leaveTimer = undefined;
-            if (active === term && !term.matches(":focus-within, :hover")) close();
-          }, 120);
-          leaveTimers.add(leaveTimer);
-        },
-        options,
-      );
+
+      trigger.addEventListener("pointerenter", open, options);
+      trigger.addEventListener("pointerleave", scheduleClose, options);
       trigger.addEventListener("focus", open, options);
       trigger.addEventListener("click", open, options);
-      term.addEventListener(
-        "focusout",
-        (event) => {
-          if (
-            active === term &&
-            (!(event.relatedTarget instanceof Node) || !term.contains(event.relatedTarget))
-          )
-            close();
+      trigger.addEventListener(
+        "blur",
+        () => {
+          if (active === trigger && !tooltip?.matches(":hover")) close();
         },
         options,
       );
     }
+
     document.addEventListener(
       "keydown",
       (event) => {
@@ -168,20 +195,28 @@ function termFor(part: string) {
     document.addEventListener(
       "pointerdown",
       (event) => {
-        if (active && event.target instanceof Node && !active.contains(event.target)) close();
+        if (
+          active &&
+          event.target instanceof Node &&
+          !active.contains(event.target) &&
+          !tooltip?.contains(event.target)
+        ) {
+          close();
+        }
       },
       options,
     );
     window.addEventListener("resize", position, options);
     window.addEventListener("scroll", position, { ...options, passive: true });
     window.addEventListener("pagehide", close, options);
+
     disposeGlossary = () => {
       controller.abort();
-      for (const timer of leaveTimers) clearTimeout(timer);
-      leaveTimers.clear();
       close();
+      tooltip?.remove();
     };
   }
+
   document.addEventListener("astro:before-swap", () => {
     disposeGlossary?.();
     disposeGlossary = undefined;

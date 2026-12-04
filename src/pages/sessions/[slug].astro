@@ -15,7 +15,8 @@ if (!session) {
   Astro.locals.notFoundPath = Astro.url.pathname;
   return Astro.rewrite(new URL(`/404${Astro.url.search}`, Astro.url));
 }
-const description = session.subtitle || session.excerpt;
+const description = session.seo?.description || session.subtitle || session.excerpt;
+const seoTitle = session.seo?.title || session.title;
 const og = sessionOgImage(session);
 const jsonLd = sessionTapeJsonLd(session, config);
 const writtenDate = new Intl.DateTimeFormat("en-GB", {
@@ -40,7 +41,7 @@ const writtenDate = new Intl.DateTimeFormat("en-GB", {
   jsonLd={jsonLd}
   ogImage={og}
   ogType="article"
-  title={`${session.title} — ${sessionId(session.number)} · ${config.siteName}`}
+  title={`${seoTitle} — ${sessionId(session.number)} · ${config.siteName}`}
 >
   <SessionTapeContent session={session} sessions={sessions} config={config} />
 </SiteLayout>

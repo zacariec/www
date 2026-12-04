@@ -1,5 +1,5 @@
 /**
- * Legacy route redirects and edge cache policy for SSR pages.
+ * Legacy route redirects, trailing-slash normalization, and edge cache policy for SSR pages.
  *
  * Why this exists
  * ---------------
@@ -47,8 +47,17 @@ const NO_INDEX_ROUTES = [
   "/og/render",
 ];
 
+const PRESERVE_TRAILING_SLASH_PREFIXES = ["/studio", "/api"] as const;
+
 function shouldCache(pathname: string): boolean {
   return !NO_CACHE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
+function shouldNormalizeTrailingSlash(pathname: string): boolean {
+  if (pathname.length <= 1 || !pathname.endsWith("/")) return false;
+  return !PRESERVE_TRAILING_SLASH_PREFIXES.some(
+    (prefix) => pathname === `${prefix}/` || pathname.startsWith(`${prefix}/`),
+  );
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -75,11 +84,22 @@ export const onRequest = defineMiddleware(async (context, next) => {
   // Redirect at runtime: generated asset rules append /index.html to dynamic
   // destinations, but sessions are SSR routes rather than static HTML files.
   const { pathname, search } = context.url;
+  if (pathname === "/sitemap-index.xml" || pathname === "/sitemap-0.xml") {
+    return context.redirect("/sitemap.xml", 301);
+  }
   if (pathname === "/about" || pathname === "/about/") {
     return context.redirect(`/${search}`, 301);
   }
   if (pathname === "/blog" || pathname.startsWith("/blog/")) {
-    return context.redirect(`/sessions${pathname.slice("/blog".length)}${search}`, 301);
+    const rest = pathname.slice("/blog".length).replace(/\/+$/, "");
+    return context.redirect(`/sessions${rest}${search}`, 301);
+  }
+  if (
+    (context.request.method === "GET" || context.request.method === "HEAD") &&
+    shouldNormalizeTrailingSlash(pathname)
+  ) {
+    const normalized = pathname.replace(/\/+$/, "") || "/";
+    return context.redirect(`${normalized}${search}`, 301);
   }
 
   let response = await next();

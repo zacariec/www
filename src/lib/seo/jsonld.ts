@@ -8,6 +8,16 @@ const personId = (siteUrl: string) => `${siteUrl}/#person`;
 const websiteId = (siteUrl: string) => `${siteUrl}/#website`;
 const sessionsId = (siteUrl: string) => `${siteUrl}/sessions#blog`;
 
+const KNOWS_ABOUT = [
+  "Software Engineering",
+  "Systems Architecture",
+  "Artificial Intelligence",
+  "Web Development",
+  "TypeScript",
+  "Cloudflare Workers",
+  "Product Design",
+];
+
 function person(config: SanitySiteConfig) {
   const siteUrl = siteOrigin(config);
   const sameAs = config.socials.map((social) => social.url);
@@ -15,9 +25,11 @@ function person(config: SanitySiteConfig) {
     "@type": "Person",
     "@id": personId(siteUrl),
     name: config.author,
+    description: config.siteDescription,
     ...(siteUrl && { url: siteUrl }),
     ...(sameAs.length > 0 && { sameAs }),
     jobTitle: "Software Engineer",
+    knowsAbout: KNOWS_ABOUT,
   };
 }
 
@@ -84,8 +96,8 @@ function sessionTapePosting(session: SanitySessionTape, config: SanitySiteConfig
   return {
     "@type": "BlogPosting",
     "@id": `${url}#blogposting`,
-    headline: session.title,
-    description: session.subtitle || session.excerpt,
+    headline: session.seo?.title || session.title,
+    description: session.seo?.description || session.subtitle || session.excerpt,
     image: new URL(sessionOgImage(session).url, siteUrl).href,
     datePublished: session.date,
     dateModified: session.dateModified ?? session.date,
@@ -151,8 +163,8 @@ export function rollJsonLd(roll: SanityRoll, config: SanitySiteConfig) {
       {
         "@type": "BlogPosting",
         "@id": `${url}#blogposting`,
-        headline: roll.title,
-        description: roll.dek,
+        headline: roll.seo?.title || roll.title,
+        description: roll.seo?.description || roll.dek,
         ...(image && { image: image.url }),
         datePublished: roll.date,
         dateModified: roll.dateModified ?? roll.date,
